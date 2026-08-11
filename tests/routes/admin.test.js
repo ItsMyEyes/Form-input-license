@@ -1,7 +1,7 @@
 const request = require('supertest');
 const { pool } = require('../../src/db');
 const { createApp } = require('../../src/app');
-const { createLicense, findByClientId } = require('../../src/models/licenses');
+const { createLicense, findByClientId, activateByClientId } = require('../../src/models/licenses');
 
 const app = createApp();
 
@@ -96,5 +96,30 @@ describe('POST /admin/clients', () => {
     });
     expect(res.status).toBe(200);
     expect(res.text).toContain('sudah dipakai');
+  });
+});
+
+describe('POST /admin/clients/:id/deactivate', () => {
+  test('resets an activated client back to inactive', async () => {
+    const created = await createLicense({ clientId: 'acme', licenseKey: 'KEY-1', redirectUrl: 'https://acme.example.com' });
+    await activateByClientId('acme');
+    const agent = await loginAgent();
+    const res = await agent.post(`/admin/clients/${created.id}/deactivate`);
+    expect(res.status).toBe(302);
+    expect(res.headers.location).toBe('/admin/dashboard');
+    const license = await findByClientId('acme');
+    expect(license.activated_at).toBeNull();
+  });
+});
+
+describe('POST /admin/clients/:id/delete', () => {
+  test('removes the client', async () => {
+    const created = await createLicense({ clientId: 'acme', licenseKey: 'KEY-1', redirectUrl: 'https://acme.example.com' });
+    const agent = await loginAgent();
+    const res = await agent.post(`/admin/clients/${created.id}/delete`);
+    expect(res.status).toBe(302);
+    expect(res.headers.location).toBe('/admin/dashboard');
+    const license = await findByClientId('acme');
+    expect(license).toBeNull();
   });
 });

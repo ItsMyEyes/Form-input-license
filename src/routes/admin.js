@@ -1,6 +1,6 @@
 const express = require('express');
 const { requireAdmin } = require('../middleware/requireAdmin');
-const { listLicenses, createLicense } = require('../models/licenses');
+const { listLicenses, createLicense, deactivateById, deleteById } = require('../models/licenses');
 
 const router = express.Router();
 
@@ -53,6 +53,24 @@ router.post('/clients', requireAdmin, async (req, res, next) => {
       });
     }
     return next(err);
+  }
+});
+
+router.post('/clients/:id/deactivate', requireAdmin, async (req, res, next) => {
+  try {
+    await deactivateById(req.params.id);
+    return res.redirect('/admin/dashboard');
+  } catch (err) {
+    next(err);
+  }
+});
+
+router.post('/clients/:id/delete', requireAdmin, async (req, res, next) => {
+  try {
+    await deleteById(req.params.id);
+    return res.redirect('/admin/dashboard');
+  } catch (err) {
+    next(err);
   }
 });
 
