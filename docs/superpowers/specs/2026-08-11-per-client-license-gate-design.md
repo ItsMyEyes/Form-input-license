@@ -126,9 +126,12 @@ Form-input-license/
   .gitignore
   src/
     server.js
+    app.js              (Express app factory, no listen() — testable via supertest)
     db.js
+    models/
+      licenses.js       (DB access layer used by both routers)
     routes/
-      public.js        (GET/POST /:client_id, /:client_id/activate)
+      public.js         (GET/POST /:client_id, /:client_id/activate)
       admin.js
     middleware/
       requireAdmin.js
@@ -146,14 +149,28 @@ Form-input-license/
 
 ## Testing Strategy
 
-Manual verification only (small internal tool — no automated test suite
-planned, consistent with YAGNI):
+TDD, automated, using **Jest + Supertest** against a real local PostgreSQL
+test database (`license_gate_test`) — not a mock. Each model function and
+route is written test-first: failing test → minimal implementation → passing
+test. Tests truncate the `licenses` table between cases for isolation and run
+serially (`jest --runInBand`) since they share one physical test database.
 
-1. Run `schema.sql` against a local Postgres DB, then `seed.sql` to insert 1-2
-   sample clients.
+Layers covered:
+- `src/models/licenses.js` — direct DB-layer tests (CRUD + constraint
+  behavior) via `tests/models/licenses.test.js`.
+- Public routes (`GET/POST /:client_id`) — HTTP-level tests via Supertest
+  against the Express app (no listening port needed) in
+  `tests/routes/public.test.js`.
+- Admin routes (auth, dashboard listing, create, deactivate, delete) — HTTP
+  + session-cookie tests via Supertest in `tests/routes/admin.test.js`.
+
+After all automated tests pass, a short manual smoke pass in the browser
+confirms the end-to-end experience (visuals, redirects actually navigating):
+
+1. Apply `schema.sql` to the dev DB, then `seed.sql` for 1-2 sample clients.
 2. Visit `/{seeded-client-id}` with no activation → form appears.
 3. Submit wrong key → error shown, still on form.
-4. Submit correct key → redirected to that client's `redirect_url`.
+4. Submit correct key → browser redirected to that client's `redirect_url`.
 5. Revisit `/{same-client-id}` → auto-redirects immediately, no form.
 6. Visit `/unknown-client-id` → 404 page.
 7. `/admin/login` with wrong password → rejected; correct password → reaches
