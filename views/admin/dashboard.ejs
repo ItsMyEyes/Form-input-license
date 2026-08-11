@@ -7,6 +7,12 @@
       </form>
     </div>
 
+    <% if (typeof error !== 'undefined' && error) { %>
+      <div class="rounded-md bg-red-50 border border-red-200 text-red-700 text-sm px-4 py-3">
+        <%= error %>
+      </div>
+    <% } %>
+
     <table class="w-full text-sm text-left">
       <thead>
         <tr class="border-b border-slate-200 text-slate-500">
@@ -38,5 +44,32 @@
         <% } %>
       </tbody>
     </table>
+
+    <div class="border-t border-slate-200 pt-6">
+      <h2 class="text-base font-semibold text-slate-800 mb-4">Tambah Client Baru</h2>
+      <form method="POST" action="/admin/clients" class="grid grid-cols-2 gap-4">
+        <div>
+          <label class="block text-sm font-medium text-slate-700 mb-1">Client ID</label>
+          <input type="text" name="client_id" class="w-full rounded-md border border-slate-300 px-3 py-2 text-sm" required />
+        </div>
+        <div>
+          <label class="block text-sm font-medium text-slate-700 mb-1">License Key</label>
+          <input type="text" name="license_key" class="w-full rounded-md border border-slate-300 px-3 py-2 text-sm" required />
+        </div>
+        <div>
+          <label class="block text-sm font-medium text-slate-700 mb-1">Redirect URL</label>
+          <input type="url" name="redirect_url" class="w-full rounded-md border border-slate-300 px-3 py-2 text-sm" required />
+        </div>
+        <div>
+          <label class="block text-sm font-medium text-slate-700 mb-1">Label (opsional)</label>
+          <input type="text" name="label" class="w-full rounded-md border border-slate-300 px-3 py-2 text-sm" />
+        </div>
+        <div class="col-span-2">
+          <button type="submit" class="rounded-md bg-indigo-600 text-white text-sm font-medium px-4 py-2 hover:bg-indigo-700">
+            Tambah Client
+          </button>
+        </div>
+      </form>
+    </div>
   </div>
 <%- include('../partials/foot') %>

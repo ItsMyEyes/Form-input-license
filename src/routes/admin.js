@@ -1,6 +1,6 @@
 const express = require('express');
 const { requireAdmin } = require('../middleware/requireAdmin');
-const { listLicenses } = require('../models/licenses');
+const { listLicenses, createLicense } = require('../models/licenses');
 
 const router = express.Router();
 
@@ -26,9 +26,33 @@ router.post('/logout', (req, res) => {
 router.get('/dashboard', requireAdmin, async (req, res, next) => {
   try {
     const clients = await listLicenses();
-    res.render('admin/dashboard', { clients });
+    res.render('admin/dashboard', { clients, error: null });
   } catch (err) {
     next(err);
+  }
+});
+
+router.post('/clients', requireAdmin, async (req, res, next) => {
+  try {
+    const { client_id: clientId, license_key: licenseKey, redirect_url: redirectUrl, label } = req.body;
+    if (!clientId || !licenseKey || !redirectUrl) {
+      const clients = await listLicenses();
+      return res.status(200).render('admin/dashboard', {
+        clients,
+        error: 'Client ID, License Key, dan Redirect URL wajib diisi.',
+      });
+    }
+    await createLicense({ clientId, licenseKey, redirectUrl, label });
+    return res.redirect('/admin/dashboard');
+  } catch (err) {
+    if (err.code === '23505') {
+      const clients = await listLicenses();
+      return res.status(200).render('admin/dashboard', {
+        clients,
+        error: 'Client ID sudah dipakai.',
+      });
+    }
+    return next(err);
   }
 });
 

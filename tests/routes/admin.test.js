@@ -1,7 +1,7 @@
 const request = require('supertest');
 const { pool } = require('../../src/db');
 const { createApp } = require('../../src/app');
-const { createLicense } = require('../../src/models/licenses');
+const { createLicense, findByClientId } = require('../../src/models/licenses');
 
 const app = createApp();
 
@@ -56,5 +56,45 @@ describe('admin auth', () => {
     const res = await agent.get('/admin/dashboard');
     expect(res.status).toBe(302);
     expect(res.headers.location).toBe('/admin/login');
+  });
+});
+
+describe('POST /admin/clients', () => {
+  test('redirects to login when not authenticated', async () => {
+    const res = await request(app).post('/admin/clients').send({
+      client_id: 'acme', license_key: 'KEY-1', redirect_url: 'https://acme.example.com',
+    });
+    expect(res.status).toBe(302);
+    expect(res.headers.location).toBe('/admin/login');
+  });
+
+  test('creates a new client and shows it on the dashboard', async () => {
+    const agent = await loginAgent();
+    const res = await agent.post('/admin/clients').send({
+      client_id: 'acme',
+      license_key: 'KEY-1',
+      redirect_url: 'https://acme.example.com',
+      label: 'Acme Corp',
+    });
+    expect(res.status).toBe(302);
+    expect(res.headers.location).toBe('/admin/dashboard');
+
+    const dashboard = await agent.get('/admin/dashboard');
+    expect(dashboard.text).toContain('acme');
+
+    const license = await findByClientId('acme');
+    expect(license.license_key).toBe('KEY-1');
+  });
+
+  test('rejects duplicate client_id with inline error', async () => {
+    const agent = await loginAgent();
+    await agent.post('/admin/clients').send({
+      client_id: 'acme', license_key: 'KEY-1', redirect_url: 'https://acme.example.com',
+    });
+    const res = await agent.post('/admin/clients').send({
+      client_id: 'acme', license_key: 'KEY-2', redirect_url: 'https://other.example.com',
+    });
+    expect(res.status).toBe(200);
+    expect(res.text).toContain('sudah dipakai');
   });
 });
