@@ -4,6 +4,11 @@ const { listLicenses, createLicense, deactivateById, deleteById } = require('../
 
 const router = express.Router();
 
+async function renderDashboard(res, error = null) {
+  const clients = await listLicenses();
+  return res.status(200).render('admin/dashboard', { clients, error });
+}
+
 router.get('/login', (req, res) => {
   res.render('admin/login', { error: null });
 });
@@ -25,8 +30,7 @@ router.post('/logout', (req, res) => {
 
 router.get('/dashboard', requireAdmin, async (req, res, next) => {
   try {
-    const clients = await listLicenses();
-    res.render('admin/dashboard', { clients, error: null });
+    await renderDashboard(res);
   } catch (err) {
     next(err);
   }
@@ -34,23 +38,18 @@ router.get('/dashboard', requireAdmin, async (req, res, next) => {
 
 router.post('/clients', requireAdmin, async (req, res, next) => {
   try {
-    const { client_id: clientId, license_key: licenseKey, redirect_url: redirectUrl, label } = req.body;
+    const clientId = (req.body.client_id || '').trim();
+    const licenseKey = (req.body.license_key || '').trim();
+    const redirectUrl = (req.body.redirect_url || '').trim();
+    const { label } = req.body;
     if (!clientId || !licenseKey || !redirectUrl) {
-      const clients = await listLicenses();
-      return res.status(200).render('admin/dashboard', {
-        clients,
-        error: 'Client ID, License Key, dan Redirect URL wajib diisi.',
-      });
+      return await renderDashboard(res, 'Client ID, License Key, dan Redirect URL wajib diisi.');
     }
     await createLicense({ clientId, licenseKey, redirectUrl, label });
     return res.redirect('/admin/dashboard');
   } catch (err) {
     if (err.code === '23505') {
-      const clients = await listLicenses();
-      return res.status(200).render('admin/dashboard', {
-        clients,
-        error: 'Client ID sudah dipakai.',
-      });
+      return await renderDashboard(res, 'Client ID sudah dipakai.');
     }
     return next(err);
   }
