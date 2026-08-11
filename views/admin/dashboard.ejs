@@ -1,0 +1,42 @@
+<%- include('../partials/head', { title: 'Admin Dashboard' }) %>
+  <div class="w-full max-w-4xl bg-white rounded-xl shadow p-8 space-y-8">
+    <div class="flex items-center justify-between">
+      <h1 class="text-xl font-semibold text-slate-800">Client Licenses</h1>
+      <form method="POST" action="/admin/logout">
+        <button type="submit" class="text-sm text-slate-500 hover:text-slate-700">Logout</button>
+      </form>
+    </div>
+
+    <table class="w-full text-sm text-left">
+      <thead>
+        <tr class="border-b border-slate-200 text-slate-500">
+          <th class="py-2 pr-4">Client ID</th>
+          <th class="py-2 pr-4">Label</th>
+          <th class="py-2 pr-4">Redirect URL</th>
+          <th class="py-2 pr-4">Status</th>
+        </tr>
+      </thead>
+      <tbody>
+        <% clients.forEach(function(client) { %>
+          <tr class="border-b border-slate-100">
+            <td class="py-2 pr-4 font-mono"><%= client.client_id %></td>
+            <td class="py-2 pr-4"><%= client.label || '-' %></td>
+            <td class="py-2 pr-4 truncate max-w-xs"><%= client.redirect_url %></td>
+            <td class="py-2 pr-4">
+              <% if (client.activated_at) { %>
+                <span class="text-green-600">Aktif</span>
+              <% } else { %>
+                <span class="text-slate-400">Belum aktif</span>
+              <% } %>
+            </td>
+          </tr>
+        <% }) %>
+        <% if (clients.length === 0) { %>
+          <tr>
+            <td colspan="4" class="py-4 text-slate-400 text-center">Belum ada client.</td>
+          </tr>
+        <% } %>
+      </tbody>
+    </table>
+  </div>
+<%- include('../partials/foot') %>

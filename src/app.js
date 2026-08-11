@@ -1,6 +1,8 @@
 const path = require('path');
 const express = require('express');
+const session = require('express-session');
 const publicRouter = require('./routes/public');
+const adminRouter = require('./routes/admin');
 
 function createApp() {
   const app = express();
@@ -10,7 +12,15 @@ function createApp() {
 
   app.use(express.json());
   app.use(express.urlencoded({ extended: false }));
+  app.use(
+    session({
+      secret: process.env.SESSION_SECRET || 'dev-secret',
+      resave: false,
+      saveUninitialized: false,
+    })
+  );
 
+  app.use('/admin', adminRouter);
   app.use('/', publicRouter);
 
   app.use((req, res) => {
